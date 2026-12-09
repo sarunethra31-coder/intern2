@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Search - Acme Expense Portal (Vulnerable Sandbox)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; background: #f8fafc; color: #1e293b; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-size: 14px; }
+    .topbar a { color: #2563eb; text-decoration: none; font-weight: 600; margin-right: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #991b1b; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .search-row { display: flex; gap: 10px; margin-bottom: 16px; }
+    input { flex: 1; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { padding: 9px 16px; cursor: pointer; background: #dc2626; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; }
+    th { color: #475569; font-weight: 600; background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <a href="{{ url_for('dashboard') }}">&larr; Dashboard</a>
+      <a href="/">Lab Portal</a>
+    </div>
+    <span class="badge">VULNERABLE SANDBOX</span>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0;">Search Expenses</h2>
+    <form method="GET" action="{{ url_for('search') }}" class="search-row">
+      <input type="text" name="q" value="{{ query }}" placeholder="Search term...">
+      <button type="submit">Search</button>
+    </form>
+
+    {% if query %}
+    <!-- VULNERABILITY (A03 - Reflected XSS): |safe renders raw HTML/JS from query parameter -->
+    <p>Showing results for: <strong>{{ query | safe }}</strong></p>
+    {% endif %}
+
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Title</th><th>Amount</th><th>Notes</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for row in results %}
+        <tr>
+          <td>{{ row['id'] }}</td>
+          <td>{{ row['title'] }}</td>
+          <td>{{ row['amount'] }}</td>
+          <td>{{ row['notes'] | safe }}</td>
+          <td>{{ row['status'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

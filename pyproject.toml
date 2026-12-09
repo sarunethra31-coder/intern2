@@ -1,0 +1,14 @@
+[project]
+name = "web-app-security-lab"
+version = "1.0.0"
+description = "Secure Web Application Lab demonstrating OWASP Top 10 vulnerabilities, exploits, and remediations."
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+

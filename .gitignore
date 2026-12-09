@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+vulnerable_app/receipts/
+vulnerable_app/sandbox_secret.txt
+secure_app/receipts/
+secure_app/sandbox_secret.txt
+.env

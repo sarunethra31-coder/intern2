@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Web Application Security Lab — OWASP Testing Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1120px; margin: 24px auto; padding: 0 18px; color: #0f172a; background: #f8fafc; line-height: 1.45; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: #0f172a; color: #f8fafc; padding: 20px 24px; border-radius: 12px; margin-bottom: 18px; }
+    .header h1 { margin: 0; font-size: 22px; }
+    .header p { margin: 4px 0 0 0; font-size: 13.5px; color: #cbd5e1; }
+    .nav-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn { display: inline-block; padding: 8px 14px; border-radius: 7px; text-decoration: none; font-weight: 600; font-size: 13px; border: none; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-sec { background: #16a34a; color: #fff; }
+    .btn-vuln { background: #dc2626; color: #fff; }
+    .btn-light { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .btn-dark { background: #334155; color: #fff; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 18px; }
+    .summary-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .target-switch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+    .target-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-weight: 600; cursor: pointer; font-size: 13px; }
+    .target-btn.active-sec { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .target-btn.active-vuln { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; background: #f8fafc; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 2px; }
+    .c-vuln { color: #dc2626; }
+    .c-prot { color: #16a34a; }
+    .c-grey { color: #64748b; }
+    .meter-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; background: #f8fafc; }
+    .meter-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .meter-track { width: 100%; height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; width: 0%; transition: width 0.25s ease, background-color 0.25s ease; background: #64748b; }
+    .meter-scale { display: flex; justify-content: space-between; font-size: 11.5px; color: #64748b; margin-top: 5px; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.3px; }
+    .badge-vuln { background: #dc2626; color: #fff; }
+    .badge-prot { background: #16a34a; color: #fff; }
+    .badge-untested { background: #64748b; color: #fff; }
+    .risk-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .risk-Critical { background: #fee2e2; color: #991b1b; }
+    .risk-High { background: #ffedd5; color: #9a3412; }
+    .risk-Medium { background: #fef9c3; color: #854d0e; }
+    .risk-Low { background: #dcfce7; color: #166534; }
+    .risk-Incomplete { background: #e2e8f0; color: #334155; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 12px 10px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; color: #475569; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .payload-input { width: 170px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+    .sub-compare { font-size: 12px; color: #475569; margin-top: 4px; }
+    .test-form { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; align-items: center; }
+    .footer-links a { color: #2563eb; text-decoration: none; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Web Application Security Lab</h1>
+      <p>OWASP Testing Dashboard &mdash; Safe Local Sandbox</p>
+    </div>
+    <div class="nav-btns">
+      <a class="btn btn-sec" href="/secure/">Hardened App</a>
+      <a class="btn btn-light" href="/secure/login?admin_hint=1">Admin Approval Login</a>
+      <a class="btn btn-vuln" href="/vulnerable/">Vulnerable Sandbox</a>
+      <a class="btn btn-dark" href="/submission-report">Submission Report</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="summary-top">
+      <div class="target-switch">
+        <strong>Target Under Assessment:</strong>
+        <button type="button" id="target-secured" class="target-btn {{ 'active-sec' if assessment['target'] == 'secured' else '' }}" data-target="secured">Secured App (<code>/secure/</code>)</button>
+        <button type="button" id="target-vulnerable" class="target-btn {{ 'active-vuln' if assessment['target'] == 'vulnerable' else '' }}" data-target="vulnerable">Vulnerable Sandbox (<code>/vulnerable/</code>)</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="test-all-btn">Test All</button>
+        <button type="button" class="btn btn-light" id="reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Total Tested</div>
+        <div class="kpi-val" id="kpi-tested">{{ assessment['total_tested'] }} / {{ assessment['total_tests'] }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Vulnerable</div>
+        <div class="kpi-val c-vuln" id="kpi-vulnerable">{{ assessment['vulnerable_count'] }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Protected</div>
+        <div class="kpi-val c-prot" id="kpi-protected">{{ assessment['protected_count'] }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Not Tested</div>
+        <div class="kpi-val c-grey" id="kpi-untested">{{ assessment['not_tested_count'] }}</div>
+      </div>
+    </div>
+
+    <div class="meter-box">
+      <div class="meter-header">
+        <div>
+          <strong>Overall Security Risk Score:</strong>
+          <span id="risk-score" style="font-size:20px; font-weight:800; margin-left:6px;">{{ assessment['risk_score'] }}</span><span style="color:#64748b;"> / 100</span>
+        </div>
+        <div>
+          <strong>Risk Level:</strong>
+          <span id="risk-level-badge" class="risk-pill {{ 'risk-Incomplete' if not assessment['complete'] else 'risk-' + assessment['risk_level'] }}">{{ assessment['risk_level'] }}</span>
+        </div>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="risk-meter-fill" data-score="{{ assessment['risk_score'] }}" data-complete="{{ '1' if assessment['complete'] else '0' }}" data-level="{{ assessment['risk_level'] }}"></div>
+      </div>
+      <div class="meter-scale">
+        <span>0 &mdash; Low (0-24)</span>
+        <span>Medium (25-49)</span>
+        <span>High (50-74)</span>
+        <span>100 &mdash; Critical (75-100)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0; font-size:18px;">OWASP Security Tests (7 Checks)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Vulnerability</th>
+          <th>Risk Level</th>
+          <th>Status</th>
+          <th>Result &amp; Side-by-Side Comparison</th>
+          <th>Payload &amp; Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in modules %}
+        {% set res = results_by_key.get(m['key']) %}
+        {% if res %}
+          {% set is_vuln = res['vulnerable']['is_vulnerable'] if assessment['target'] == 'vulnerable' else (not res['secured']['is_protected']) %}
+          {% set status_text = 'VULNERABLE' if is_vuln else 'PROTECTED' %}
+          {% set badge_cls = 'badge-vuln' if is_vuln else 'badge-prot' %}
+          {% set target_detail = res['vulnerable']['detail'] if assessment['target'] == 'vulnerable' else res['secured']['detail'] %}
+          {% set btn_label = 'Retest' %}
+        {% else %}
+          {% set status_text = 'NOT TESTED' %}
+          {% set badge_cls = 'badge-untested' %}
+          {% set target_detail = m['summary'] %}
+          {% set btn_label = 'Test' %}
+        {% endif %}
+        <tr id="row-{{ m['key'] }}">
+          <td>
+            <strong>{{ m['title'] }}</strong><br>
+            <span style="font-size:12px; color:#64748b;">{{ m['owasp'] }}</span>
+          </td>
+          <td>
+            <span class="risk-pill risk-{{ m['risk_level'] }}">{{ m['risk_level'] }}</span>
+          </td>
+          <td>
+            <span class="badge {{ badge_cls }}" id="status-{{ m['key'] }}">{{ status_text }}</span>
+          </td>
+          <td>
+            <div id="result-{{ m['key'] }}"><strong>Result:</strong> {{ target_detail }}</div>
+            <div class="sub-compare" id="compare-{{ m['key'] }}">
+              {% if res %}
+                Vulnerable App: <strong class="{{ 'c-vuln' if res['vulnerable']['is_vulnerable'] else 'c-prot' }}">{{ res['vulnerable']['status'] }}</strong> ({{ res['vulnerable']['detail'] }})
+                &bull; Secured App: <strong class="{{ 'c-prot' if res['secured']['is_protected'] else 'c-vuln' }}">{{ res['secured']['status'] }}</strong> ({{ res['secured']['detail'] }})
+              {% else %}
+                Fix: {{ m['remediation'] }}
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <form class="test-form lab-form" data-key="{{ m['key'] }}" method="POST" action="/lab/run/{{ m['key'] }}">
+              <input class="payload-input" type="text" name="payload" value="{{ res['payload'] if res else m['default_payload'] }}" aria-label="{{ m['input_label'] }}">
+              <button class="btn btn-primary" type="submit" id="btn-{{ m['key'] }}">{{ btn_label }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="footer-links">
+      <strong>Reports:</strong>
+      <a href="/submission-report">Combined Report</a>
+      <a href="/download/submission-report.md">Download .md</a>
+      {% for doc in docs %}
+      <a href="/reports/{{ doc }}">{{ doc }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script src="/static/lab.js"></script>
+</body>
+</html>

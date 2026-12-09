@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard - Acme Expense Portal (Vulnerable Sandbox)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; background: #f8fafc; color: #1e293b; }
+    .nav { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 14px; }
+    .nav-links a { color: #2563eb; text-decoration: none; font-weight: 500; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #991b1b; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; }
+    th { color: #475569; font-weight: 600; background: #f8fafc; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+    label { display: block; font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13.5px; background: #dc2626; color: #fff; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="nav">
+    <div>
+      <span class="badge">VULNERABLE SANDBOX</span>
+      <strong style="margin-left:8px;">User: {{ username }} ({{ role }})</strong>
+    </div>
+    <div class="nav-links">
+      <a href="/">Lab Portal</a>
+      <a href="{{ url_for('search') }}">Search Expenses</a>
+      <a href="{{ url_for('admin_users') }}">Admin Users</a>
+      <a href="/submission-report">Submission Report</a>
+      <a href="{{ url_for('logout') }}">Logout</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">My Expenses</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Title</th><th>Amount</th><th>Notes</th><th>Receipt</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for exp in expenses %}
+        <tr>
+          <td>{{ exp['id'] }}</td>
+          <td>{{ exp['title'] }}</td>
+          <td>${{ "%.2f"|format(exp['amount']) }}</td>
+          <!-- VULNERABILITY (A03 - Stored XSS): |safe disables auto-escaping -->
+          <td>{{ exp['notes'] | safe }}</td>
+          <td><a href="{{ url_for('download_receipt', file=exp['receipt_file']) }}">{{ exp['receipt_file'] }}</a></td>
+          <td>{{ exp['status'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Submit New Expense</h3>
+    <form method="POST" action="{{ url_for('create_expense') }}" class="form-grid">
+      <div>
+        <label>Title</label>
+        <input type="text" name="title" placeholder="Title" required>
+      </div>
+      <div>
+        <label>Amount ($)</label>
+        <input type="number" step="0.01" name="amount" placeholder="Amount" required>
+      </div>
+      <div>
+        <label>Notes</label>
+        <input type="text" name="notes" placeholder="Notes">
+      </div>
+      <div>
+        <label>Receipt</label>
+        <select name="receipt_file">
+          <option value="general_receipt.txt">general_receipt.txt</option>
+          <option value="office_receipt.txt">office_receipt.txt</option>
+          <option value="lunch_receipt.txt">lunch_receipt.txt</option>
+        </select>
+      </div>
+      <div>
+        <button class="btn" type="submit">Add Expense</button>
+      </div>
+    </form>
+  </div>
+
+  {% if role == 'admin' %}
+  <div class="card">
+    <h3 style="margin-top:0;">Admin Expense Approval Queue (Pending)</h3>
+    {% if pending_expenses %}
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Employee</th><th>Title</th><th>Amount</th><th>Notes</th><th>Status</th><th>Decision</th></tr>
+      </thead>
+      <tbody>
+        {% for p in pending_expenses %}
+        <tr>
+          <td>{{ p['id'] }}</td>
+          <td>{{ p['owner_username'] }}</td>
+          <td>{{ p['title'] }}</td>
+          <td>${{ "%.2f"|format(p['amount']) }}</td>
+          <td>{{ p['notes'] | safe }}</td>
+          <td>{{ p['status'] }}</td>
+          <td style="display:flex; gap:6px;">
+            <form method="POST" action="{{ url_for('admin_update_expense_status', expense_id=p['id']) }}" style="margin:0;">
+              <input type="hidden" name="status" value="approved">
+              <button class="btn" type="submit" style="background:#16a34a; width:auto; padding:5px 10px; font-size:12px;">Approve</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin_update_expense_status', expense_id=p['id']) }}" style="margin:0;">
+              <input type="hidden" name="status" value="rejected">
+              <button class="btn" type="submit" style="width:auto; padding:5px 10px; font-size:12px;">Reject</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:#64748b;">No pending expenses.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</body>
+</html>

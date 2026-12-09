@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Login - Acme Expense Portal (Vulnerable Sandbox)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; background: #f8fafc; color: #1e293b; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-size: 14px; }
+    .topbar a { color: #2563eb; text-decoration: none; font-weight: 600; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #991b1b; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .error { color: #b91c1c; background: #fee2e2; padding: 8px 10px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+    label { display: block; margin-top: 12px; font-weight: 600; font-size: 14px; }
+    input { width: 100%; padding: 9px 10px; margin-top: 4px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { margin-top: 18px; width: 100%; padding: 10px 16px; cursor: pointer; background: #dc2626; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 14px; }
+    .links { margin-top: 16px; display: flex; justify-content: space-between; font-size: 14px; }
+    .links a { color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="/">&larr; Lab Portal</a>
+    <span class="badge">VULNERABLE SANDBOX</span>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0;">Acme Expense Portal — Login</h2>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="POST" action="{{ url_for('login') }}">
+      <label>Username</label>
+      <input type="text" name="username" value="{{ username | default('') }}" required>
+      <label>Password</label>
+      <input type="password" name="password" required>
+      <button type="submit">Sign In</button>
+    </form>
+    <div class="links">
+      <a href="{{ url_for('register') }}">Create an account</a>
+      <a href="/secure/">Switch to Hardened App</a>
+    </div>
+  </div>
+</body>
+</html>

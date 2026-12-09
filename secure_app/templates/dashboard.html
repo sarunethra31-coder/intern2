@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard - Acme Expense Portal (Hardened)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; background: #f8fafc; color: #1e293b; }
+    .nav { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 14px; }
+    .nav-links a { color: #2563eb; text-decoration: none; font-weight: 500; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .error { color: #b91c1c; background: #fee2e2; padding: 8px 10px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: left; }
+    th { color: #475569; font-weight: 600; background: #f8fafc; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+    label { display: block; font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+    .btn-primary { background: #16a34a; color: #fff; }
+    .btn-danger { background: #ef4444; color: #fff; padding: 5px 10px; font-size: 12px; }
+    .btn-outline { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="nav">
+    <div>
+      <span class="badge">HARDENED</span>
+      <strong style="margin-left:8px;">User: {{ username }}</strong>
+      <span style="color:#64748b; font-size:13px;">({{ role }})</span>
+    </div>
+    <div class="nav-links">
+      <a href="/">Lab Portal</a>
+      <a href="{{ url_for('search') }}">Search Expenses</a>
+      <a href="/submission-report">Submission Report</a>
+      {% if role == 'admin' %}
+      <a href="#admin-queue">Admin Approval Queue</a>
+      <a href="{{ url_for('admin_users') }}">Admin Users</a>
+      <a href="{{ url_for('admin_audit_logs') }}">Audit Logs</a>
+      {% else %}
+      <form method="POST" action="{{ url_for('logout') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="admin_hint" value="1">
+        <button class="btn btn-outline" type="submit">Admin Login</button>
+      </form>
+      {% endif %}
+      <form method="POST" action="{{ url_for('logout') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline" type="submit">Logout</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0;">My Expenses</h2>
+      <strong>Total: ${{ "%.2f"|format(total_amount | default(0)) }}</strong>
+    </div>
+    {% if expenses %}
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Title</th><th>Amount</th><th>Notes</th><th>Receipt</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for exp in expenses %}
+        <tr>
+          <td>{{ exp['id'] }}</td>
+          <td>{{ exp['title'] }}</td>
+          <td>${{ "%.2f"|format(exp['amount']) }}</td>
+          <td>{{ exp['notes'] }}</td>
+          <td><a href="{{ url_for('download_receipt', file=exp['receipt_file']) }}">{{ exp['receipt_file'] }}</a></td>
+          <td>{{ exp['status'] }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('delete_expense', expense_id=exp['id']) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:#64748b;">No expenses submitted yet. Add your first expense below.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Submit New Expense</h3>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="POST" action="{{ url_for('create_expense') }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label>Title</label>
+        <input type="text" name="title" placeholder="e.g. Client Dinner" required maxlength="120">
+      </div>
+      <div>
+        <label>Amount ($)</label>
+        <input type="number" step="0.01" min="0.01" name="amount" placeholder="25.00" required>
+      </div>
+      <div>
+        <label>Notes</label>
+        <input type="text" name="notes" placeholder="Optional details">
+      </div>
+      <div>
+        <label>Receipt</label>
+        <select name="receipt_file">
+          <option value="general_receipt.txt">general_receipt.txt</option>
+          <option value="office_receipt.txt">office_receipt.txt</option>
+          <option value="lunch_receipt.txt">lunch_receipt.txt</option>
+        </select>
+      </div>
+      <div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">Add Expense</button>
+      </div>
+    </form>
+  </div>
+
+  {% if role == 'admin' %}
+  <div class="card" id="admin-queue">
+    <h3 style="margin-top:0;">Admin Expense Approval Queue (Pending)</h3>
+    {% if pending_expenses %}
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Employee</th><th>Title</th><th>Amount</th><th>Notes</th><th>Status</th><th>Decision</th></tr>
+      </thead>
+      <tbody>
+        {% for p in pending_expenses %}
+        <tr>
+          <td>{{ p['id'] }}</td>
+          <td>{{ p['owner_username'] }}</td>
+          <td>{{ p['title'] }}</td>
+          <td>${{ "%.2f"|format(p['amount']) }}</td>
+          <td>{{ p['notes'] }}</td>
+          <td>{{ p['status'] }}</td>
+          <td style="display:flex; gap:6px;">
+            <form method="POST" action="{{ url_for('update_expense_status', expense_id=p['id']) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="approved">
+              <button class="btn btn-primary" type="submit" style="padding:5px 10px; font-size:12px;">Approve</button>
+            </form>
+            <form method="POST" action="{{ url_for('update_expense_status', expense_id=p['id']) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="rejected">
+              <button class="btn btn-danger" type="submit">Reject</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:#64748b;">All employee expenses have been reviewed (0 pending).</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</body>
+</html>
